@@ -72,7 +72,7 @@ class GeminiPage:
     async def _ask(self, prompt, timeout):
         page = await self.ctx.new_page()  # new page = new chat, so requests never see each other's history
         try:
-            await page.goto(URL)
+            await page.goto(URL, wait_until="domcontentloaded", timeout=60000)  # the full "load" event can hang on slow trackers; we only need the textbox
             box = page.get_by_role("textbox").first
             await box.wait_for(timeout=30000)
             if await page.get_by_role("link", name="Sign in").count():
