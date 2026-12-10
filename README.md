@@ -57,3 +57,7 @@ A Postman collection is in `postman_collection.json` (set the `apiKey` variable)
 
 Anyone who has the server address and the key can use your Gemini account's quota. The server reads your google.com cookies and keeps
 them in memory only. If you expose it through a tunnel, use a long random key and never commit it.
+
+## License
+
+[MIT](LICENSE)
