@@ -95,7 +95,17 @@ class GeminiPage:
                     return
             raise TimeoutError(f"no finished answer after {timeout}s" + (" (partial text was streamed)" if last else ""))
         finally:
-            await page.close()
+            try:
+                await asyncio.wait_for(page.close(), 10)  # a dead browser can hang here too
+            except Exception:
+                pass
+
+    async def restart(self):
+        try:
+            await asyncio.wait_for(self.close(), 15)
+        except Exception:
+            pass
+        await self.start()
 
     async def close(self):
         await self.browser.close()

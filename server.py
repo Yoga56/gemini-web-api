@@ -16,6 +16,7 @@ async def squash_slashes(request: Request, call_next):
     request.scope["path"] = re.sub("/{2,}", "/", request.scope["path"])
     return await call_next(request)
 gem = GeminiPage()
+LIMIT = 240  # seconds per request, above browser_gemini's own 180s answer timeout
 lock = asyncio.Lock()  # shortcut: one request at a time (one browser), upgrade if you need concurrency
 
 @app.on_event("startup")
@@ -29,8 +30,13 @@ async def _stop():
 async def answer(prompt):
     """final text, or raises"""
     text = ""
-    async for text in gem.ask(prompt):
-        pass
+    try:
+        async with asyncio.timeout(LIMIT):  # a hung browser would hold the lock forever and stall every request
+            async for text in gem.ask(prompt):
+                pass
+    except TimeoutError:
+        await gem.restart()
+        raise RuntimeError(f"no answer within {LIMIT}s, browser restarted")
     if not text:
         raise RuntimeError("empty answer")
     return text
