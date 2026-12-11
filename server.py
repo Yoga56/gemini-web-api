@@ -16,7 +16,7 @@ async def squash_slashes(request: Request, call_next):
     request.scope["path"] = re.sub("/{2,}", "/", request.scope["path"])
     return await call_next(request)
 gem = GeminiPage()
-LIMIT = 240  # seconds per request, above browser_gemini's own 180s answer timeout
+LIMIT = 480  # seconds per request, above browser_gemini's own 420s answer timeout
 lock = asyncio.Lock()  # shortcut: one request at a time (one browser), upgrade if you need concurrency
 
 @app.on_event("startup")

@@ -58,7 +58,7 @@ class GeminiPage:
             except Exception:
                 pass  # a few cookie flavours Playwright refuses; the login ones load fine
 
-    async def ask(self, prompt, timeout=180):
+    async def ask(self, prompt, timeout=420):
         """yields the growing reply text (full snapshot each time); last one is the final answer.
         If Gemini says signed out (Google replaced the session), re-read Chrome's cookies and retry once."""
         try:
@@ -77,9 +77,17 @@ class GeminiPage:
             await box.wait_for(timeout=30000)
             if await page.get_by_role("link", name="Sign in").count():
                 raise SignedOut("Gemini shows signed out even after re-reading Chrome: sign in to gemini.google.com in Chrome")
-            await box.click()
-            await page.keyboard.insert_text(prompt)
-            await page.keyboard.press("Enter")
+            # the box shows up before the page can send: retry until our message appears in the chat
+            for _ in range(15):
+                if not (await box.inner_text()).strip():
+                    await box.click()
+                    await page.keyboard.insert_text(prompt)
+                await box.press("Enter")
+                await asyncio.sleep(2)
+                if await page.locator("user-query, model-response").count():
+                    break
+            else:
+                raise RuntimeError("Gemini page did not accept the prompt")
             last, quiet, t0 = "", 0, time.time()
             while time.time() - t0 < timeout:
                 await asyncio.sleep(0.3)
